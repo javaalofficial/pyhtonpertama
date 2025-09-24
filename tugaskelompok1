@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""
+Daftar Belanja Mini
+Fitur:
+- tambah item (nama, qty, harga per unit)
+- tampilkan semua item dan total biaya
+- edit item
+- hapus item
+- simpan & muat dari file .txt (format: nama|qty|harga)
+"""
+import os
+
+FILENAME = "shopping_list.txt"
+
+def format_money(x):
+    return f"{x:,.2f}"
+
+def load_items(filename=FILENAME):
+    items = []
+    if not os.path.exists(filename):
+        return items
+    with open(filename, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split("|")
+            if len(parts) != 3:
+                continue
+            name = parts[0].strip()
+            try:
+                qty = float(parts[1])
+                price = float(parts[2])
+            except ValueError:
+                continue
+            items.append({"name": name, "qty": qty, "price": price})
+    return items
+
+def save_items(items, filename=FILENAME):
+    with open(filename, "w", encoding="utf-8") as f:
+        for it in items:
+            # simpan sebagai: nama|qty|price
+            f.write(f"{it['name']}|{it['qty']}|{it['price']}\n")
+    print(f"Disimpan ke '{filename}'.")
+
+def show_items(items):
+    if not items:
+        print("Daftar belanja kosong.")
+        return
+    print("\nNo  Nama                      Qty     Harga/unit    Subtotal")
+    print("--- ------------------------  ------  ------------  ------------")
+    total = 0.0
+    for i, it in enumerate(items, start=1):
+        subtotal = it["qty"] * it["price"]
+        total += subtotal
+        print(f"{i:2d}. {it['name'][:24]:24s}  {it['qty']:6g}  {format_money(it['price']):12s}  {format_money(subtotal):12s}")
+    print("---" + "-"*50)
+    print(f"TOTAL: {format_money(total)}\n")
+
+def add_item(items):
+    name = input("Nama item: ").strip()
+    if name == "":
+        print("Nama tidak boleh kosong.")
+        return
+    try:
+        qty = float(input("Jumlah (qty): "))
+        price = float(input("Harga per unit: "))
+    except ValueError:
+        print("Masukkan nilai numerik untuk qty dan harga.")
+        return
+    items.append({"name": name, "qty": qty, "price": price})
+    print(f"Ditambahkan: {name} x{qty} @ {format_money(price)}")
+
+def choose_index(items, prompt="Pilih nomor item: "):
+    if not items:
+        print("Tidak ada item.")
+        return None
+    try:
+        idx = int(input(prompt)) - 1
+    except ValueError:
+        print("Masukkan nomor yang valid.")
+        return None
+    if idx < 0 or idx >= len(items):
+        print("Nomor di luar jangkauan.")
+        return None
+    return idx
+
+def edit_item(items):
+    show_items(items)
+    idx = choose_index(items, "Nomor item yang akan diedit: ")
+    if idx is None:
+        return
+    it = items[idx]
+    print(f"Edit item '{it['name']}' (kosong = tidak diubah).")
+    new_name = input(f"Nama baru [{it['name']}]: ").strip()
+    if new_name:
+        it['name'] = new_name
+    try:
+        new_qty = input(f"Qty baru [{it['qty']}]: ").strip()
+        if new_qty != "":
+            it['qty'] = float(new_qty)
+        new_price = input(f"Harga/unit baru [{it['price']}]: ").strip()
+        if new_price != "":
+            it['price'] = float(new_price)
+    except ValueError:
+        print("Nilai numerik tidak valid — perubahan dibatalkan.")
+        return
+    print("Item diperbarui.")
+
+def delete_item(items):
+    show_items(items)
+    idx = choose_index(items, "Nomor item yang akan dihapus: ")
+    if idx is None:
+        return
+    it = items.pop(idx)
+    print(f"Item dihapus: {it['name']}")
+
+def clear_items(items):
+    confirm = input("Yakin ingin mengosongkan seluruh daftar? (y/n): ").lower()
+    if confirm == "y":
+        items.clear()
+        print("Semua item dihapus.")
+    else:
+        print("Dibatalkan.")
+
+def main():
+    items = load_items()
+    while True:
+        print("\n=== Daftar Belanja Mini ===")
+        print("1. Tampilkan daftar")
+        print("2. Tambah item")
+        print("3. Edit item")
+        print("4. Hapus item")
+        print("5. Simpan ke file")
+        print("6. Muat dari file (replace current)")
+        print("7. Kosongkan seluruh daftar")
+        print("0. Keluar")
+        choice = input("Pilih menu: ").strip()
+        if choice == "1":
+            show_items(items)
+        elif choice == "2":
+            add_item(items)
+        elif choice == "3":
+            edit_item(items)
+        elif choice == "4":
+            delete_item(items)
+        elif choice == "5":
+            save_items(items)
+        elif choice == "6":
+            confirm = input("Muat dari file akan menggantikan daftar saat ini. Lanjut? (y/n): ").lower()
+            if confirm == "y":
+                items = load_items()
+                print("Di-muat dari file.")
+        elif choice == "7":
+            clear_items(items)
+        elif choice == "0":
+            confirm = input("Simpan sebelum keluar? (y/n): ").lower()
+            if confirm == "y":
+                save_items(items)
+            print("Keluar. Sampai jumpa!")
+            break
+        else:
+            print("Pilihan tidak dikenal.")
+
+if __name__ == "__main__":
+    main()
